@@ -2,88 +2,99 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TinyASR compare</title>
 <meta name="claude:search" content="Speech-to-text proof of concept. Transcribes a sample, a file or a recording inside the browser with TinyASR and, once downloaded, Whisper, scores both against the correct text and another tool's transcript, and compares published error rates for 25 speech models.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f4f4f4);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--soft:light-dark(#f2f2f2,#1c1c1c);--red:light-dark(#e4002b,#ff4d63);--bar:light-dark(#8a8a8a,#7c7c7c)}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Arial,"Noto Sans Bengali",sans-serif;overflow-x:clip}
-main{max-width:1240px;margin:auto;padding:clamp(20px,4vw,48px) max(4vw,16px)}
-h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
-h2{font-size:clamp(26px,4vw,38px);line-height:1.08;letter-spacing:-.015em;margin:0 0 8px}
-h3{font-size:17px;margin:0 0 8px}p{margin:0 0 16px;max-width:68ch}.mute{color:var(--mute);font-size:14px}
-section{border-top:6px solid var(--ink);padding-top:20px;margin-top:clamp(32px,5vw,56px)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px}
-label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
-button,select,textarea,.file{font:inherit;color:inherit;background:var(--bg);border:1.5px solid var(--ink);border-radius:0;min-height:44px;padding:8px 14px;max-width:100%}
-button,.file{cursor:pointer;font-weight:600;margin:0;display:inline-flex;align-items:center}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-button.go{background:var(--red);border-color:var(--red);color:light-dark(#fff,#000)}button:disabled{opacity:.45;cursor:default}
-:focus-visible,.file:focus-within{outline:3px solid var(--red);outline-offset:2px}
-textarea{width:100%;min-height:112px;resize:vertical}audio{width:100%;margin:16px 0}
-.file input{position:absolute;opacity:0;width:1px;height:1px}
-#status{min-height:26px;margin:12px 0 4px}progress{width:100%;height:6px;accent-color:var(--red);display:block}progress[hidden]{display:block;visibility:hidden}
-.out{font-size:20px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow-y:auto;background:var(--soft);padding:18px;min-height:110px}
-.out .bad{color:var(--red);text-decoration:underline;text-underline-offset:4px}.out del{color:var(--mute)}
-.nums{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 24px}.nums b{display:block;font-size:32px;line-height:1.1;letter-spacing:-.02em}.nums span{font-size:14px;color:var(--mute)}
-.bars{margin-top:20px}.b{display:grid;grid-template-columns:minmax(0,190px) 64px minmax(0,1fr) 60px;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
-.b i{display:block;height:16px;background:var(--bar)}.b.me{font-weight:700}.b.me i,.p i:first-child{background:var(--red)}.b small{font-size:13px;color:var(--mute);font-weight:400}.b b{text-align:right;font-variant-numeric:tabular-nums}
-.p i{height:8px;margin:2px 0}.pair{grid-template-columns:minmax(0,190px) minmax(0,1fr) 110px}
-@media(max-width:600px){.b{grid-template-columns:minmax(0,1fr) auto 56px}.b div{grid-column:1/-1;grid-row:2}.pair{grid-template-columns:minmax(0,1fr) auto}}
-.m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-weight:600}.m small{display:block;font-size:14px;font-weight:400;color:var(--mute)}.m button{justify-content:center;width:116px}.m .ok{color:var(--ink);font-weight:600}
-.m progress{grid-column:1/-1;margin-top:6px}#mv .m:first-child{border-top:1px solid var(--line)}#models{margin:20px 0 16px}#used{max-width:none;margin:0}
-button,.file{transition:background .15s,color .15s}@media(hover:hover){button:not(:disabled):hover,.file:hover{background:var(--ink);color:var(--bg)}button.go:not(:disabled):hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}}
-button.quiet{border-color:var(--line)}.run{margin-top:4px;align-items:end}.run select{width:100%}.run>div{flex:1 1 150px}.run .go{flex:1 1 130px;justify-content:center}
-.head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}.head h3{margin:0}[hidden]{display:none!important}progress[hidden]{display:block!important}
-.wait{color:var(--mute)}#key{margin-top:0}
-</style></head><body><main>
-<h1>TinyASR compare</h1>
-<p>Turn speech into text inside this browser, then see how the model measures up. Your audio stays on this device.</p>
-
-<div class="two">
-<div>
-  <label>Audio</label>
-  <div class="row" id="samples"><button data-s="bn">Bengali sample</button><button data-s="en">English sample</button><button data-s="hi">Hindi sample</button></div>
-  <div class="row" style="margin-top:10px"><label class="file"><input type="file" id="file" accept="audio/*,video/*">Choose a file</label><button id="rec">Record</button></div>
-  <audio id="player" controls></audio>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0f1d);--card:light-dark(#fff,#171b2e);--ink:light-dark(#11142a,#f1f2fb);--mute:light-dark(#565b78,#a5aac6);--line:light-dark(#d9dcec,#333955);--soft:light-dark(#eef0fd,#20253d);--blue:light-dark(#2438e0,#8d9bff);--field:light-dark(#2438e0,#1b2aa8);--on:light-dark(#fff,#0c0f1d);--hot:light-dark(#d3263f,#ff8291);--pop:#ff6b57;--shade:0 18px 48px light-dark(#141c6b2e,#0009)}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Anek Bangla","Noto Sans Bengali","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.in{max-width:1120px;margin:auto;padding-inline:max(4vw,16px)}
+.hero{background:var(--field);color:#fff;padding:clamp(28px,5vw,56px) 0 150px}
+.hero h1{font-size:clamp(40px,7vw,68px);line-height:1;letter-spacing:-.025em;margin:0 0 12px}.hero p{font-size:clamp(18px,2.2vw,21px);line-height:1.4;max-width:34em;margin:0 0 20px}
+nav{display:flex;flex-wrap:wrap;gap:4px 24px}nav a{color:#fff;font-weight:600;padding:9px 0;text-underline-offset:6px;text-decoration-thickness:2px;text-decoration-color:#ffffff66}nav a:hover{text-decoration-color:#fff}
+h2{font-size:clamp(30px,4.4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 8px}h3{font-size:20px;line-height:1.25;margin:0}p{margin:0 0 18px;max-width:64ch}.mute{color:var(--mute);font-size:15px}
+.card{background:var(--card);border-radius:20px;padding:clamp(16px,2.6vw,28px);border:1px solid var(--line)}
+#tool{margin-top:-122px;box-shadow:var(--shade);border-color:transparent}
+section{padding-block:clamp(40px,6vw,72px)}section.tint{background:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px;align-items:start}
+label{display:block;font-size:15px;font-weight:600;margin-bottom:4px}
+button,select,textarea,.file{font:inherit;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:46px;padding:8px 16px;max-width:100%}
+button,.file{cursor:pointer;font-weight:600;margin:0;display:inline-flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
+button[aria-pressed=true]{background:var(--soft);border-color:var(--blue);color:var(--blue)}
+button.go{background:var(--blue);border-color:var(--blue);color:var(--on);padding-inline:26px}button:disabled{opacity:.45;cursor:default}
+@media(hover:hover){button:not(:disabled):hover,.file:hover{border-color:var(--blue)}button.go:not(:disabled):hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}}
+:focus-visible,.file:focus-within{outline:3px solid var(--pop);outline-offset:2px}
+select,.go{height:50px}.stack{display:grid;gap:20px}
+textarea{width:100%;min-height:112px;resize:vertical;padding:12px 16px}.file input{position:absolute;opacity:0;width:1px;height:1px}
+.wave{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:16px;align-items:center;margin:18px 0;padding:14px 18px;background:var(--soft);border-radius:16px}
+#play{width:64px;height:64px;border-radius:50%;padding:0;background:var(--pop);border-color:var(--pop)}#play svg{width:26px;fill:#11142a}#play[data-on] .a,#play:not([data-on]) .b{display:none}
+.track{position:relative;height:92px}canvas{width:100%;height:100%;display:block;color:var(--blue)}#seek{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.track:focus-within{outline:3px solid var(--pop);outline-offset:4px;border-radius:8px}
+#time{font-weight:600;font-variant-numeric:tabular-nums}
+.run select{width:100%}.run>div{flex:1 1 170px}.run .go{flex:1 1 170px}
+#status,#vs2{min-height:27px;margin-top:12px;font-weight:500}progress{width:100%;height:6px;display:block;appearance:none;border:0;border-radius:3px;background:var(--line);overflow:hidden}progress::-webkit-progress-bar{background:var(--line)}progress::-webkit-progress-value{background:var(--blue)}progress::-moz-progress-bar{background:var(--blue)}
+[hidden]{display:none!important}progress[hidden]{display:block!important;visibility:hidden}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}summary{cursor:pointer;font-weight:600;padding:9px 0;color:var(--blue)}details .two{padding-top:6px}
+#results{margin-top:20px}.out{font-size:21px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow-y:auto;margin-top:10px;min-height:70px;padding-bottom:8px;scrollbar-width:thin}
+.out .bad{color:var(--hot);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}.out del{color:var(--mute)}.wait{color:var(--mute)}
+.nums{display:flex;flex-wrap:wrap;gap:10px 32px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.nums:empty{display:none}.nums b{display:block;font-size:32px;font-weight:800;line-height:1.1;letter-spacing:-.02em}.nums span{font-size:15px;color:var(--mute)}
+#key,#loop{margin:16px 0 0}#vp{width:100%;margin-top:14px}#models{margin:22px 0 16px}#used{max-width:none;margin:0}
+.m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-weight:600}.m:last-child{border:0;padding-bottom:0}
+.m small{display:block;font-size:15px;font-weight:400;line-height:1.4;color:var(--mute)}.m .ok{color:var(--blue);font-weight:600}.m button{width:122px;color:var(--blue);border-color:var(--blue)}.m button.quiet{color:var(--ink);border-color:var(--line)}.m progress{grid-column:1/-1;margin-top:8px}
+.bars{margin-top:22px}.b{display:grid;grid-template-columns:minmax(0,210px) 68px minmax(0,1fr) 62px;gap:12px;align-items:center;padding:6px 0;font-size:16px}
+.b i{display:block;height:18px;border-radius:5px;background:light-dark(#b9bfdd,#4d547a)}.b.me{font-weight:800}.b.me i,.p i:first-child{background:var(--pop)}.b small{font-size:14px;color:var(--mute);font-weight:400}.b b{text-align:right;font-variant-numeric:tabular-nums}
+.p i{height:9px;margin:3px 0}.pair{grid-template-columns:minmax(0,210px) minmax(0,1fr) 118px}
+@media(max-width:600px){.b{grid-template-columns:minmax(0,1fr) auto 56px}.b div{grid-column:1/-1;grid-row:2}.pair{grid-template-columns:minmax(0,1fr) auto}.wave{grid-template-columns:56px minmax(0,1fr);padding:12px;gap:12px}#play{width:56px;height:56px}#time{grid-column:1/-1;font-size:15px}.track{height:72px}#samples{display:grid;grid-template-columns:1fr 1fr}#samples>*{padding-inline:8px}#rec{grid-column:1/-1}nav{column-gap:18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style></head><body>
+<header class="hero"><div class="in"><h1>TinyASR compare</h1>
+<p>Turn speech into text, and Bangla text into speech, inside this browser. Your audio and text stay on this device.</p>
+<nav><a href="#tool">Transcribe</a><a href="#tts">Text to speech</a><a href="#device">Models</a><a href="#bench">Benchmarks</a></nav></div></header>
+<main>
+<div class="in">
+<div class="card" id="tool">
+  <div class="row" id="samples"><button data-s="bn">Bengali sample</button><button data-s="en">English sample</button><button data-s="hi">Hindi sample</button><label class="file"><input type="file" id="file" accept="audio/*,video/*">Choose a file</label><button id="rec">Record</button></div>
+  <div class="wave"><button id="play" aria-label="Play" disabled><svg class="a" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><svg class="b" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
+  <div class="track"><canvas id="wave"></canvas><input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position in the audio"></div><span id="time">0:00</span></div>
+  <audio id="player" hidden></audio>
   <div class="row run"><div><label for="lang">Language</label><select id="lang"><option value="auto">Detect it</option><option value="bn">Bengali</option><option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option><option value="ur">Urdu</option><option value="ru">Russian</option><option value="uk">Ukrainian</option></select></div>
   <div><label for="cmp">Run beside it</label><select id="cmp"><option value="">Nothing</option></select></div>
   <button class="go" id="go" disabled>Transcribe</button></div>
   <div id="status" role="status">Loading the sample</div><progress id="prog" max="1" value="0" hidden></progress>
+  <details><summary>Count errors or add another tool's transcript</summary><div class="two">
+  <div><label for="ref">Correct text</label><textarea id="ref"></textarea></div>
+  <div><label for="other">Another tool's transcript of the same audio</label><textarea id="other" placeholder="Paste what Google or any other tool wrote"></textarea></div></div></details>
 </div>
-<div>
-  <label for="ref">Correct text, to count errors (optional)</label><textarea id="ref"></textarea>
-  <label for="other" style="margin-top:14px">Another tool's transcript of the same audio (optional)</label><textarea id="other" placeholder="Paste what Whisper, Google or any other tool wrote"></textarea>
-</div>
-</div>
-
-<div class="two" style="margin-top:24px">
-<div><div class="head"><h3>TinyASR</h3><button class="quiet" id="sayMine" hidden>Listen</button></div><div class="out" id="mine" dir="auto">Press Transcribe to see the text here.</div><div class="nums" id="mineN"></div></div>
-<div id="wBox" hidden><div class="head"><h3 id="wName"></h3><button class="quiet" id="sayW" hidden>Listen</button></div><div class="out" id="wOut" dir="auto"></div><div class="nums" id="wN"></div><p class="mute" id="loop" hidden>Whisper got stuck repeating itself. OpenAI's own program retries when this happens and this browser version does not, so its score here is worse than it could be.</p></div>
-<div id="otherBox" hidden><div class="head"><h3>The other tool</h3><button class="quiet" id="sayOther" hidden>Listen</button></div><div class="out" id="theirs" dir="auto"></div><div class="nums" id="theirsN"></div></div>
+<div class="two" id="results">
+<div class="card"><h3>TinyASR</h3><div class="out wait" id="mine" dir="auto">Press Transcribe to see the text here.</div><div class="nums" id="mineN"></div></div>
+<div class="card" id="wBox" hidden><h3 id="wName"></h3><div class="out" id="wOut" dir="auto"></div><div class="nums" id="wN"></div><p class="mute" id="loop" hidden>Whisper got stuck repeating itself. OpenAI's own program retries when this happens and this browser version does not, so its score here is worse than it could be.</p></div>
+<div class="card" id="otherBox" hidden><h3>The other tool</h3><div class="out" id="theirs" dir="auto"></div><div class="nums" id="theirsN"></div></div>
 </div>
 <p class="mute" id="key" hidden>Red words are wrong or extra. Crossed-out words were said but missed. Punctuation and capitals are ignored. A number written as digits instead of words counts as an error.</p>
+</div>
 
-<section><h2>Bangla text to speech</h2>
-<p>Type Bangla or Banglish and hear it. The voice runs in this browser, so your text stays on this device.</p>
-<label for="tx">Text</label><textarea id="tx" maxlength="3000">আমি আজ meeting এ যাব, দাম ২৫০ টাকা।</textarea>
-<div class="row" style="margin-top:12px"><div><label for="vo">Voice</label><select id="vo"><option value="female">Female</option><option value="male">Male</option></select></div>
+<section id="tts"><div class="in"><h2>Bangla text to speech</h2>
+<p>Type Bangla or Banglish and hear it. Bangla script gives the best reading.</p>
+<div class="card"><label for="tx">Text</label><textarea id="tx" maxlength="3000">আমি আজ meeting এ যাব, দাম ২৫০ টাকা।</textarea>
+<div class="row run" style="margin-top:14px"><div><label for="vo">Voice</label><select id="vo"><option value="female">Female</option><option value="male">Male</option></select></div>
 <div><label for="sp">Speed</label><select id="sp"><option value="0.8">Slow</option><option value="1" selected>Normal</option><option value="1.25">Fast</option></select></div>
 <button class="go" id="speak">Speak</button></div>
-<div id="vs2" role="status" style="min-height:26px;margin-top:12px"></div><audio id="vp" controls hidden></audio></section>
+<div id="vs2" role="status"></div><audio id="vp" controls hidden></audio></div></div></section>
 
-<section id="device"><h2>Models on this device</h2>
-<p>Download Whisper to run it on the same audio. Remove deletes the files from this browser.</p>
-<div class="two" id="models"><div><h3>TinyASR</h3><div id="mt"></div><h3 style="margin-top:28px">Text to speech</h3><div id="mv"></div></div><div><h3>Whisper</h3><div id="mw"></div></div></div>
-<p class="mute" id="used"></p></section>
+<section id="device" class="tint"><div class="in"><h2>Models on this device</h2>
+<p>Download a model once and it stays in this browser. Remove deletes its files.</p>
+<div class="two" id="models"><div class="stack"><div class="card"><h3>TinyASR</h3><div id="mt"></div></div><div class="card"><h3>Text to speech</h3><div id="mv"></div></div></div><div class="card"><h3>Whisper</h3><div id="mw"></div></div></div>
+<p class="mute" id="used"></p></div></section>
 
-<section><h2>Every model on one language</h2>
+<section id="bench"><div class="in"><h2>Every model on one language</h2>
 <p>Errors per 100 words, so shorter is better. These are published results, not measured by this page.</p>
 <div class="row"><div><label for="bl">Language</label><select id="bl"></select></div><div><label for="bd">Test set</label><select id="bd"></select></div></div>
-<div class="bars" id="all"></div></section>
+<div class="bars" id="all"></div></div></section>
 
-<section><h2 id="hh"></h2><p id="hs"></p>
+<section class="tint"><div class="in"><h2 id="hh"></h2><p id="hs"></p>
 <div class="row"><div><label for="vs">Compare TinyASR with</label><select id="vs"></select></div><div><label for="so">Order</label><select id="so"><option value="win">TinyASR's biggest lead first</option><option value="lose">TinyASR's biggest loss first</option><option value="name">Language name</option></select></div></div>
-<div class="bars" id="pairs"></div></section>
+<div class="bars" id="pairs"></div></div></section>
 
-<section><p class="mute">Benchmark figures come from the TinyASR project's own benchmark page, so its makers measured both sides. Languages marked CER count letters instead of words. Bars stop at 100, but errors can go above it when a model adds words. The Bangla voice is Indic Tiny TTS by Sulabh Katiyar (CC BY 4.0). Whisper runs here in a compressed form through Transformers.js, so it can score a little worse than the published figures. Samples are from Google's FLEURS set (CC BY 4.0). TinyASR is Apache 2.0.</p></section>
+<footer class="in" style="padding-block:32px"><p class="mute" style="max-width:none;margin:0">Benchmark figures come from the TinyASR project's own benchmark page, so its makers measured both sides. Languages marked CER count letters instead of words. Bars stop at 100, but errors can go above it when a model adds words. The Bangla voice is Indic Tiny TTS by Sulabh Katiyar (CC BY 4.0). Whisper runs here in a compressed form through Transformers.js, so it can score a little worse than the published figures. Samples are from Google's FLEURS set (CC BY 4.0). TinyASR is Apache 2.0.</p></footer>
 </main>
 <script>{
 const $ = id => document.getElementById(id), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
@@ -120,7 +131,6 @@ function show(box, nums, text, extra) {
   return !!r;
 }
 function render() {
-  hush(); $("sayMine").hidden = !(stats && result); $("sayW").hidden = !(wres?.stats && wres.text); $("sayOther").hidden = !$("other").value.trim();
   const o = $("other").value.trim(); let marked = false;
   $("mine").classList.remove("wait");
   if (stats) marked = show($("mine"), $("mineN"), result || "No words were recognised.", stats);
@@ -133,36 +143,12 @@ function render() {
 }
 $("ref").oninput = $("other").oninput = render;
 
-// ---- read aloud, with the voices of the browser or the system
-const T = self.speechSynthesis; let heard = "en", talking = null, agreed = "";
-function hush() { if (talking) { const b = talking; talking = null; T?.cancel(); $("vp").pause(); delete b.dataset.v; b.textContent = "Listen"; } }
-async function listen(b, text) {
-  if (talking) { const same = talking === b; hush(); if (same) return; }
-  if (heard === "bn" && have.tts === "yes") { if (await readBangla(text, say) && !$("vp").paused) { talking = b; b.dataset.v = 1; b.textContent = "Stop"; } return; }
-  if (!T) return say("This browser cannot read text aloud.");
-  if (!T.getVoices().length) await new Promise(r => { T.addEventListener("voiceschanged", r, { once: true }); setTimeout(r, 1000); });
-  const fit = T.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === heard), v = fit.find(v => v.localService) || fit[0];
-  if (!v) return say(`This device has no ${names[heard]} voice. Add one in the system's speech settings, then reload the page.`);
-  if (!v.localService && agreed !== v.name) { agreed = v.name; return say(`The only ${names[heard]} voice here is online, so the text would be sent to its provider. Press Listen again to allow it.`); }
-  // Short pieces: browsers cut off long ones.
-  const parts = text.match(/[^.?!।\n]+[.?!।]*/g)?.flatMap(p => p.match(/.{1,160}(?=\s|$)|.{1,160}/gsu) || []).filter(p => split(p).length) || [];
-  if (!parts.length) return say("There is nothing to read aloud.");
-  talking = b; b.textContent = "Stop"; say(`Reading aloud with ${v.name}`);
-  const run = parts.map(p => { const u = new SpeechSynthesisUtterance(p); u.voice = v; u.lang = v.lang; return u; });
-  let began = false; run[0].onstart = () => { began = true; };
-  run.at(-1).onend = () => { if (talking === b) { hush(); say(began ? "Done" : "This browser lists voices but cannot play them. Open the page in Chrome or Safari to listen."); } };
-  for (const u of run) { u.onerror = e => { if (talking === b && !/cancel|interrupt/.test(e.error)) { hush(); say("The voice stopped working. Try again."); } }; T.speak(u); }
-}
-$("sayMine").onclick = e => listen(e.target, result);
-$("sayW").onclick = e => listen(e.target, wres.text);
-$("sayOther").onclick = e => { if ($("lang").value !== "auto") heard = $("lang").value; listen(e.target, $("other").value); };
-
 // ---- audio
 const say = (t, p) => { $("status").textContent = t; $("prog").hidden = p == null; if (p != null) $("prog").value = p; };
-const buttons = () => { $("go").disabled = busy || !pcm || !!rec; $("file").disabled = busy || !!rec; $("rec").disabled = busy; for (const b of $("samples").children) b.disabled = busy || !!rec; $("cmp").disabled = $("lang").disabled = busy; for (const i of ["sayMine", "sayW", "sayOther"]) $(i).disabled = busy; drawModels(); };
+const buttons = () => { $("go").disabled = busy || !pcm || !!rec; $("file").disabled = busy || !!rec; $("rec").disabled = busy; for (const b of $("samples").querySelectorAll("[data-s]")) b.disabled = busy || !!rec; $("play").disabled = !pcm; $("cmp").disabled = $("lang").disabled = busy; drawModels(); };
 async function setAudio(load, ref, sample) {
-  const me = ++turn; pcm = null; stats = wres = null; $("ref").value = ref; $("other").value = "";
-  for (const b of $("samples").children) b.setAttribute("aria-pressed", b.dataset.s === sample);
+  const me = ++turn; pcm = null; stats = wres = null; pk = []; $("ref").value = ref; $("other").value = "";
+  for (const b of $("samples").querySelectorAll("[data-s]")) b.setAttribute("aria-pressed", b.dataset.s === sample);
   render(); buttons(); say("Reading the audio");
   try {
     const blob = await load(); if (me !== turn) return;
@@ -173,7 +159,7 @@ async function setAudio(load, ref, sample) {
     // Quiet speech is skipped by the model, so bring the peak up to full level (at most 20 times).
     let peak = 0; for (const v of x) peak = Math.max(peak, Math.abs(v));
     const g = peak ? Math.min(20, .95 / peak) : 1; for (let i = 0; i < x.length; i++) x[i] *= g;
-    pcm = x; say(`Ready: ${(x.length / 16000).toFixed(1)} seconds of audio`);
+    pcm = x; peaks(); say(`Ready: ${(x.length / 16000).toFixed(1)} seconds of audio`);
   } catch (e) { if (me === turn) say("This audio could not be read. Try an MP3, M4A or WAV file."); }
   buttons();
 }
@@ -240,7 +226,7 @@ async function remove(m) {
   busy = true; buttons();
   try {
     if (wOn === m.id) endWhisper();
-    if (m.voice) { hush(); endVoice(); }
+    if (m.voice) { $("vp").pause(); endVoice(); }
     let n = 0; for (const [c, r] of await entries(m)) if (await c.delete(r)) n++;
     if (m.repo && !(await Promise.all(MODELS.filter(o => o.repo).map(entries))).flat().length) { // no Whisper left: its engine goes too
       endWhisper(); const c = await caches.open("transformers-cache");
@@ -306,8 +292,34 @@ async function readBangla(text, tell) {
   } catch (e) { endVoice(); tell(`The voice stopped: ${e.message}`); return false; }
   finally { busy = false; buttons(); }
 }
-$("speak").onclick = () => { hush(); if (have.tts !== "yes") return download(byId("tts")); $("tx").value.trim() ? readBangla($("tx").value, t => $("vs2").textContent = t) : $("vs2").textContent = "Type some text first."; };
-$("vp").onended = $("vp").onpause = () => { if (talking && talking.dataset.v) { talking.textContent = "Listen"; delete talking.dataset.v; talking = null; } };
+$("speak").onclick = () => { $("vp").pause(); if (have.tts !== "yes") return download(byId("tts")); $("tx").value.trim() ? readBangla($("tx").value, t => $("vs2").textContent = t) : $("vs2").textContent = "Type some text first."; };
+
+// ---- player with the real waveform
+const P = $("player"), clock = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+let pk = [];
+function peaks() {
+  const n = 240, size = Math.max(1, Math.floor(pcm.length / n)); pk = [];
+  for (let i = 0; i < n; i++) { let m = 0; for (let j = i * size; j < Math.min(pcm.length, (i + 1) * size); j++) m = Math.max(m, Math.abs(pcm[j])); pk.push(m); }
+  wave();
+}
+function wave() {
+  const c = $("wave"), w = c.clientWidth, h = c.clientHeight, r = devicePixelRatio || 1, g = c.getContext("2d"), len = pcm ? pcm.length / 16000 : 0, at = len ? P.currentTime / len : 0;
+  c.width = w * r; c.height = h * r; g.scale(r, r);
+  const n = Math.max(1, Math.min(pk.length, Math.floor(w / 6))), blue = getComputedStyle(c).color;
+  for (let i = 0; i < n && pk.length; i++) {
+    const v = Math.max(...pk.slice(Math.floor(i * pk.length / n), Math.floor((i + 1) * pk.length / n))), b = Math.max(4, v * h);
+    g.fillStyle = i / n < at ? "#ff6b57" : blue; g.beginPath(); g.roundRect(i * w / n, (h - b) / 2, Math.max(2, w / n - 2.5), b, 2); g.fill();
+  }
+  $("time").textContent = `${clock(P.currentTime || 0)} / ${clock(len)}`; $("seek").value = at;
+}
+const tick = () => { wave(); if (!P.paused) requestAnimationFrame(tick); };
+P.onplay = () => { $("vp").pause(); $("play").dataset.on = 1; $("play").setAttribute("aria-label", "Pause"); tick(); };
+P.onpause = () => { delete $("play").dataset.on; $("play").setAttribute("aria-label", "Play"); wave(); };
+P.onemptied = P.onseeked = wave;
+$("play").onclick = () => P.paused ? P.play().catch(() => say("This audio cannot be played here, but it can be transcribed.")) : P.pause();
+$("seek").oninput = e => { if (pcm) { P.currentTime = e.target.value * pcm.length / 16000; wave(); } };
+$("vp").onplay = () => P.pause();
+new ResizeObserver(wave).observe($("wave")); matchMedia("(prefers-color-scheme:dark)").addEventListener("change", wave);
 
 // ---- engine
 const speed = (ms, sec) => [(sec * 1000 / ms).toFixed(sec * 1000 / ms < 10 ? 1 : 0) + "×", "real-time speed"];
@@ -323,7 +335,6 @@ function newTiny() {
   };
 }
 async function tinyDone(m) {
-  heard = m.lang;
   result = ""; for (const w of m.words) result += w.text.includes("\n") ? w.text : (result && !result.endsWith("\n") ? " " : "") + w.text;
   stats = [[(m.ms / 1000).toFixed(2) + " s", `for ${m.sec.toFixed(1)} s of audio`], speed(m.ms, m.sec), [names[m.lang], m.p == null ? "language chosen" : `detected, ${Math.round(m.p * 100)}% sure`]];
   if (B) { const i = B.langs.findIndex(l => l.code === m.lang); if (i >= 0) { $("bl").value = i; sets(); } }
@@ -339,7 +350,6 @@ async function tinyDone(m) {
 newTiny();
 $("cmp").onchange = e => { if (e.target.value === "get") { e.target.value = ""; $("device").scrollIntoView(); } };
 $("go").onclick = () => { busy = true; stats = wres = null; render(); buttons(); say("Starting"); W.postMessage({ pcm, lang: $("lang").value }); };
-addEventListener("pagehide", hush);
 
 // ---- published benchmarks
 const nice = m => m === "Telegram (tinyasr)" ? "TinyASR" : m, bar = v => { const i = el("i"); i.style.width = Math.min(100, v) + "%"; return i; };
@@ -356,7 +366,7 @@ function pairs() {
   const o = $("so").value; L.sort((p, q) => o === "name" ? p.n.localeCompare(q.n) : (o === "win" ? 1 : -1) * ((p.a - p.b) - (q.a - q.b)));
   const w = L.filter(l => l.a < l.b).length;
   $("hh").textContent = `TinyASR beats ${nice(B.models[k])} in ${w} of ${L.length} languages`;
-  $("hs").textContent = `FLEURS test, errors per 100 words. Red is TinyASR (${B.size[0]}), grey is ${nice(B.models[k])} (${B.size[k] === "API" ? "cloud service" : B.size[k] === "?" ? "size not published" : B.size[k]}).`;
+  $("hs").textContent = `FLEURS test, errors per 100 words. Orange is TinyASR (${B.size[0]}), grey is ${nice(B.models[k])} (${B.size[k] === "API" ? "cloud service" : B.size[k] === "?" ? "size not published" : B.size[k]}).`;
   $("pairs").replaceChildren(...L.map(l => { const r = el("div", "b pair"), d = el("div", "p"); d.append(bar(l.a), bar(l.b)); r.append(el("span", "", l.n), d, el("b", "", `${l.a.toFixed(1)} vs ${l.b.toFixed(1)}`)); return r; }));
 }
 $("bl").onchange = sets; $("bd").onchange = all; $("vs").onchange = $("so").onchange = pairs;

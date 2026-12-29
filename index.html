@@ -28,7 +28,7 @@ textarea{width:100%;min-height:112px;resize:vertical}audio{width:100%;margin:16p
 .p i{height:8px;margin:2px 0}.pair{grid-template-columns:minmax(0,190px) minmax(0,1fr) 110px}
 @media(max-width:600px){.b{grid-template-columns:minmax(0,1fr) auto 56px}.b div{grid-column:1/-1;grid-row:2}.pair{grid-template-columns:minmax(0,1fr) auto}}
 .m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-weight:600}.m small{display:block;font-size:14px;font-weight:400;color:var(--mute)}.m button{justify-content:center;width:116px}.m .ok{color:var(--ink);font-weight:600}
-.m progress{grid-column:1/-1;margin-top:6px}#models{margin:20px 0 16px}#used{max-width:none;margin:0}
+.m progress{grid-column:1/-1;margin-top:6px}#mv .m:first-child{border-top:1px solid var(--line)}#models{margin:20px 0 16px}#used{max-width:none;margin:0}
 button,.file{transition:background .15s,color .15s}@media(hover:hover){button:not(:disabled):hover,.file:hover{background:var(--ink);color:var(--bg)}button.go:not(:disabled):hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}}
 button.quiet{border-color:var(--line)}.run{margin-top:4px;align-items:end}.run select{width:100%}.run>div{flex:1 1 150px}.run .go{flex:1 1 130px;justify-content:center}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}.head h3{margin:0}[hidden]{display:none!important}progress[hidden]{display:block!important}
@@ -61,9 +61,17 @@ button.quiet{border-color:var(--line)}.run{margin-top:4px;align-items:end}.run s
 </div>
 <p class="mute" id="key" hidden>Red words are wrong or extra. Crossed-out words were said but missed. Punctuation and capitals are ignored. A number written as digits instead of words counts as an error.</p>
 
+<section><h2>Bangla text to speech</h2>
+<p>Type Bangla or Banglish and hear it. The voice runs in this browser, so your text stays on this device.</p>
+<label for="tx">Text</label><textarea id="tx" maxlength="3000">আমি আজ meeting এ যাব, দাম ২৫০ টাকা।</textarea>
+<div class="row" style="margin-top:12px"><div><label for="vo">Voice</label><select id="vo"><option value="female">Female</option><option value="male">Male</option></select></div>
+<div><label for="sp">Speed</label><select id="sp"><option value="0.8">Slow</option><option value="1" selected>Normal</option><option value="1.25">Fast</option></select></div>
+<button class="go" id="speak">Speak</button></div>
+<div id="vs2" role="status" style="min-height:26px;margin-top:12px"></div><audio id="vp" controls hidden></audio></section>
+
 <section id="device"><h2>Models on this device</h2>
 <p>Download Whisper to run it on the same audio. Remove deletes the files from this browser.</p>
-<div class="two" id="models"><div><h3>TinyASR</h3><div id="mt"></div></div><div><h3>Whisper</h3><div id="mw"></div></div></div>
+<div class="two" id="models"><div><h3>TinyASR</h3><div id="mt"></div><h3 style="margin-top:28px">Text to speech</h3><div id="mv"></div></div><div><h3>Whisper</h3><div id="mw"></div></div></div>
 <p class="mute" id="used"></p></section>
 
 <section><h2>Every model on one language</h2>
@@ -75,7 +83,7 @@ button.quiet{border-color:var(--line)}.run{margin-top:4px;align-items:end}.run s
 <div class="row"><div><label for="vs">Compare TinyASR with</label><select id="vs"></select></div><div><label for="so">Order</label><select id="so"><option value="win">TinyASR's biggest lead first</option><option value="lose">TinyASR's biggest loss first</option><option value="name">Language name</option></select></div></div>
 <div class="bars" id="pairs"></div></section>
 
-<section><p class="mute">Benchmark figures come from the TinyASR project's own benchmark page, so its makers measured both sides. Languages marked CER count letters instead of words. Bars stop at 100, but errors can go above it when a model adds words. Whisper runs here in a compressed form through Transformers.js, so it can score a little worse than the published figures. Samples are from Google's FLEURS set (CC BY 4.0). TinyASR is Apache 2.0.</p></section>
+<section><p class="mute">Benchmark figures come from the TinyASR project's own benchmark page, so its makers measured both sides. Languages marked CER count letters instead of words. Bars stop at 100, but errors can go above it when a model adds words. The Bangla voice is Indic Tiny TTS by Sulabh Katiyar (CC BY 4.0). Whisper runs here in a compressed form through Transformers.js, so it can score a little worse than the published figures. Samples are from Google's FLEURS set (CC BY 4.0). TinyASR is Apache 2.0.</p></section>
 </main>
 <script>{
 const $ = id => document.getElementById(id), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
@@ -127,9 +135,10 @@ $("ref").oninput = $("other").oninput = render;
 
 // ---- read aloud, with the voices of the browser or the system
 const T = self.speechSynthesis; let heard = "en", talking = null, agreed = "";
-function hush() { if (talking) { const b = talking; talking = null; T.cancel(); b.textContent = "Listen"; } }
+function hush() { if (talking) { const b = talking; talking = null; T?.cancel(); $("vp").pause(); delete b.dataset.v; b.textContent = "Listen"; } }
 async function listen(b, text) {
   if (talking) { const same = talking === b; hush(); if (same) return; }
+  if (heard === "bn" && have.tts === "yes") { if (await readBangla(text, say) && !$("vp").paused) { talking = b; b.dataset.v = 1; b.textContent = "Stop"; } return; }
   if (!T) return say("This browser cannot read text aloud.");
   if (!T.getVoices().length) await new Promise(r => { T.addEventListener("voiceschanged", r, { once: true }); setTimeout(r, 1000); });
   const fit = T.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === heard), v = fit.find(v => v.localService) || fit[0];
@@ -150,7 +159,7 @@ $("sayOther").onclick = e => { if ($("lang").value !== "auto") heard = $("lang")
 
 // ---- audio
 const say = (t, p) => { $("status").textContent = t; $("prog").hidden = p == null; if (p != null) $("prog").value = p; };
-const buttons = () => { $("go").disabled = busy || !pcm || !!rec; $("file").disabled = busy || !!rec; $("rec").disabled = busy; for (const b of $("samples").children) b.disabled = busy || !!rec; $("cmp").disabled = $("lang").disabled = busy; drawModels(); };
+const buttons = () => { $("go").disabled = busy || !pcm || !!rec; $("file").disabled = busy || !!rec; $("rec").disabled = busy; for (const b of $("samples").children) b.disabled = busy || !!rec; $("cmp").disabled = $("lang").disabled = busy; for (const i of ["sayMine", "sayW", "sayOther"]) $(i).disabled = busy; drawModels(); };
 async function setAudio(load, ref, sample) {
   const me = ++turn; pcm = null; stats = wres = null; $("ref").value = ref; $("other").value = "";
   for (const b of $("samples").children) b.setAttribute("aria-pressed", b.dataset.s === sample);
@@ -188,16 +197,17 @@ const MODELS = [
   { id: "hi", name: "TinyASR Hindi, Marathi, Urdu", mb: 32, pack: "hi-mr-ur" },
   { id: "base", name: "Whisper Base", mb: 77, note: "Smallest, weak outside English", repo: "onnx-community/whisper-base", device: "wasm", dtype: "q8" },
   { id: "small", name: "Whisper Small", mb: 249, note: "Slow: uses the processor only", repo: "onnx-community/whisper-small", device: "wasm", dtype: "q8" },
-  { id: "turbo", name: "Whisper Large v3 Turbo", mb: 564, note: "Most accurate Whisper here, best on a computer", repo: "onnx-community/whisper-large-v3-turbo", device: "webgpu", dtype: "q4f16", gpu: true }];
+  { id: "turbo", name: "Whisper Large v3 Turbo", mb: 564, note: "Most accurate Whisper here, best on a computer", repo: "onnx-community/whisper-large-v3-turbo", device: "webgpu", dtype: "q4f16", gpu: true },
+  { id: "tts", name: "Bangla voice", mb: 91, note: "Indic Tiny TTS, female and male", voice: true }];
 const byId = id => MODELS.find(m => m.id === id);
 let gpu = false;
 async function entries(m) {
   if (!self.caches) return [];
-  const c = await caches.open(m.pack ? "tinyasr-packs" : "transformers-cache");
-  return (await c.keys()).filter(r => m.pack ? r.url.endsWith(`/${m.pack}.tzf.gz`) : r.url.includes(`/${m.repo}/`)).map(r => [c, r]);
+  const c = await caches.open(m.voice ? "bangla-voice" : m.pack ? "tinyasr-packs" : "transformers-cache");
+  return (await c.keys()).filter(r => m.voice ? true : m.pack ? r.url.endsWith(`/${m.pack}.tzf.gz`) : r.url.includes(`/${m.repo}/`)).map(r => [c, r]);
 }
 async function check() {
-  for (const m of MODELS) { const n = (await entries(m)).filter(([, r]) => /\.(onnx|tzf\.gz)$/.test(r.url)).length; have[m.id] = n >= (m.pack ? 1 : 2) ? "yes" : n ? "part" : ""; }
+  for (const m of MODELS) { const n = (await entries(m)).filter(([, r]) => /\.(onnx|tzf\.gz)$/.test(r.url)).length; have[m.id] = n >= (m.voice ? 3 : m.pack ? 1 : 2) ? "yes" : n ? "part" : ""; }
   const old = $("cmp").value, ok = MODELS.filter(m => m.repo && have[m.id] === "yes");
   $("cmp").replaceChildren(new Option(ok.length ? "Nothing" : "Whisper (download first)", ""), ...ok.map(m => new Option(m.name, m.id)));
   if (!ok.length) $("cmp").append(new Option("Go to downloads", "get"));
@@ -221,7 +231,8 @@ function drawModels() {
     return r;
   });
   const focus = document.activeElement?.id;
-  $("mt").replaceChildren(...rows.filter((_, i) => MODELS[i].pack)); $("mw").replaceChildren(...rows.filter((_, i) => !MODELS[i].pack));
+  $("mt").replaceChildren(...rows.filter((_, i) => MODELS[i].pack)); $("mw").replaceChildren(...rows.filter((_, i) => MODELS[i].repo)); $("mv").replaceChildren(...rows.filter((_, i) => MODELS[i].voice));
+  $("speak").textContent = have.tts === "yes" ? "Speak" : "Download voice (91 MB)"; $("speak").disabled = busy || !!rec;
   if (focus?.startsWith("act-")) $(focus)?.focus();
 }
 const endWhisper = () => { WW?.terminate(); WW = null; wOn = ""; };
@@ -229,6 +240,7 @@ async function remove(m) {
   busy = true; buttons();
   try {
     if (wOn === m.id) endWhisper();
+    if (m.voice) { hush(); endVoice(); }
     let n = 0; for (const [c, r] of await entries(m)) if (await c.delete(r)) n++;
     if (m.repo && !(await Promise.all(MODELS.filter(o => o.repo).map(entries))).flat().length) { // no Whisper left: its engine goes too
       endWhisper(); const c = await caches.open("transformers-cache");
@@ -238,11 +250,12 @@ async function remove(m) {
   } catch { say(`${m.name} could not be removed. Clear this site's data in the browser settings.`); }
   busy = false; await check(); buttons();
 }
-function cancel() { const j = job; job = null; if (byId(j.id).pack) newTiny(); else endWhisper(); finish("Download cancelled"); }
+function cancel() { const j = job; job = null; if (byId(j.id).pack) newTiny(); else if (byId(j.id).voice) endVoice(); else endWhisper(); finish("Download cancelled"); }
 async function finish(text) { busy = false; job = null; say(text); await check(); buttons(); }
 async function download(m) {
   busy = true; job = { id: m.id, part: 0 }; say(`Downloading ${m.name}`); buttons();
   if (m.pack) return W.postMessage({ pack: m.pack });
+  if (m.voice) { try { await voice(); await finish("The Bangla voice is ready."); $("vs2").textContent = "Ready. Press Speak."; } catch (e) { endVoice(); $("vs2").textContent = "The voice did not load."; finish(`The voice did not load: ${e.message}`); } return; }
   try { await whisper(m); await finish(`${m.name} is ready. Press Transcribe to compare.`); if (have[m.id] === "yes") $("cmp").value = m.id; }
   catch (e) { endWhisper(); finish(`${m.name} did not load: ${e.message}`); }
 }
@@ -259,6 +272,42 @@ function whisper(m, pcm, language) {
     WW.postMessage({ model: { repo: m.repo, device: m.device, dtype: m.dtype }, pcm, language });
   });
 }
+
+// ---- Bangla voice
+let VW = null;
+const endVoice = () => { VW?.terminate(); VW = null; };
+function voice(text, name, pace) {
+  VW ||= new Worker("voice.js?v=1", { type: "module" });
+  return new Promise((ok, no) => {
+    VW.onerror = e => no(new Error(e.message || "the voice engine could not start"));
+    VW.onmessage = ({ data: d }) => {
+      if (d.type === "progress") { if (job) { job.part = Math.min(1, d.bytes / 91e6); drawModels(); $("vs2").textContent = job.part < 1 ? `Downloading the voice: ${Math.round(job.part * 91)} of 91 MB` : "Starting the voice"; } }
+      else if (d.type === "error") no(new Error(d.text)); else if (d.type !== "running") ok(d);
+    };
+    VW.postMessage({ text, voice: name, speed: pace });
+  });
+}
+function wav(pcm) {
+  const b = new DataView(new ArrayBuffer(44 + pcm.length * 2)), s = (o, t) => [...t].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  s(0, "RIFF"); b.setUint32(4, 36 + pcm.length * 2, true); s(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, 24000, true); b.setUint32(28, 48000, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); s(36, "data"); b.setUint32(40, pcm.length * 2, true);
+  pcm.forEach((v, i) => b.setInt16(44 + i * 2, v * 32767, true)); return new Blob([b], { type: "audio/wav" });
+}
+// Makes the audio and plays it. Returns false when nothing could be played.
+async function readBangla(text, tell) {
+  busy = true; buttons(); tell("Making the audio");
+  try {
+    const r = await voice(text, $("vo").value, +$("sp").value);
+    if (!r.pcm.length) return tell("There is no Bangla text to read here."), false;
+    const p = $("vp"); if (p.src) URL.revokeObjectURL(p.src); p.src = URL.createObjectURL(wav(r.pcm)); p.hidden = false;
+    tell(`${(r.pcm.length / 24000).toFixed(1)} s of audio, made in ${(r.ms / 1000).toFixed(1)} s`);
+    await p.play().catch(() => tell("The audio is ready. Press play on the player."));
+    return true;
+  } catch (e) { endVoice(); tell(`The voice stopped: ${e.message}`); return false; }
+  finally { busy = false; buttons(); }
+}
+$("speak").onclick = () => { hush(); if (have.tts !== "yes") return download(byId("tts")); $("tx").value.trim() ? readBangla($("tx").value, t => $("vs2").textContent = t) : $("vs2").textContent = "Type some text first."; };
+$("vp").onended = $("vp").onpause = () => { if (talking && talking.dataset.v) { talking.textContent = "Listen"; delete talking.dataset.v; talking = null; } };
 
 // ---- engine
 const speed = (ms, sec) => [(sec * 1000 / ms).toFixed(sec * 1000 / ms < 10 ? 1 : 0) + "×", "real-time speed"];

@@ -248,7 +248,7 @@ async function download(m) {
 }
 // Loads a Whisper model, and with audio also runs it.
 function whisper(m, pcm, language) {
-  if (wOn !== m.id) { endWhisper(); WW = new Worker("whisper.js", { type: "module" }); wOn = m.id; }
+  if (wOn !== m.id) { endWhisper(); WW = new Worker("whisper.js?v=2", { type: "module" }); wOn = m.id; }
   return new Promise((ok, no) => {
     WW.onerror = e => no(new Error(e.message || "the Whisper engine could not start"));
     WW.onmessage = ({ data: d }) => {
@@ -264,7 +264,7 @@ function whisper(m, pcm, language) {
 const speed = (ms, sec) => [(sec * 1000 / ms).toFixed(sec * 1000 / ms < 10 ? 1 : 0) + "×", "real-time speed"];
 let W;
 function newTiny() {
-  W?.terminate(); W = new Worker("worker.js");
+  W?.terminate(); W = new Worker("worker.js?v=2");
   W.onerror = () => { finish("The speech engine stopped. Reload the page to try again."); };
   W.onmessage = ({ data: m }) => {
     if (m.type === "status") { if (job) { job.part = m.part ?? job.part; return drawModels(); } return say(m.text, m.part ?? null); }

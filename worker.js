@@ -9,8 +9,12 @@ const withBytes = (b, f) => { const p = put(b); try { return f(p, b.length); } f
 const withErr = f => { const p = x.tinyasr_alloc(512); try { mem()[p] = 0; const r = f(p, 512); if (!r) throw new Error(str(p) || "The engine refused the input"); return r; } finally { x.tinyasr_dealloc(p, 512); } };
 const status = (text, part) => postMessage({ type: "status", text, part });
 
+// Language packs are kept in a cache that the page's Remove button can clear.
 async function get(url, label) {
-  const r = await fetch(url);
+  const store = url.endsWith(".tzf.gz") ? await caches.open("tinyasr-packs").catch(() => null) : null;
+  const hit = store && await store.match(url);
+  if (hit) return new Uint8Array(await hit.arrayBuffer());
+  const r = await fetch(url, store ? { cache: "no-store" } : {});
   if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`);
   if (!label) return new Uint8Array(await r.arrayBuffer());
   const total = +r.headers.get("content-length") || 0, rd = r.body.getReader(), parts = [];
@@ -21,7 +25,9 @@ async function get(url, label) {
     parts.push(value); n += value.length;
     status(`${label}: ${(n / 1e6).toFixed(0)} MB`, total ? n / total : undefined);
   }
-  return new Uint8Array(await new Blob(parts).arrayBuffer());
+  const blob = new Blob(parts);
+  if (store) await store.put(url, new Response(blob)).catch(() => {});
+  return new Uint8Array(await blob.arrayBuffer());
 }
 const gunzip = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
 
@@ -69,8 +75,9 @@ function transcribe(pcm, lang) {
   } finally { x.tinyasr_file_free(f); }
   return words;
 }
-onmessage = async ({ data: { pcm, lang } }) => {
+onmessage = async ({ data: { pcm, lang, pack } }) => {
   try {
+    if (pack) { await get(`models/${pack}.tzf.gz`, "Language pack"); return postMessage({ type: "packed" }); }
     await start();
     let p = null;
     if (lang === "auto") ({ lang, p } = await detect(pcm));

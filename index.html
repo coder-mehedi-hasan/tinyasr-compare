@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TinyASR compare</title>
-<meta name="claude:search" content="Speech-to-text proof of concept. Transcribes a sample, a file or a recording inside the browser with TinyASR, scores it against the correct text and another tool's transcript, and compares published error rates for 25 speech models.">
+<meta name="claude:search" content="Speech-to-text proof of concept. Transcribes a sample, a file or a recording inside the browser with TinyASR and, once downloaded, Whisper, scores both against the correct text and another tool's transcript, and compares published error rates for 25 speech models.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f4f4f4);--mute:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--soft:light-dark(#f2f2f2,#1c1c1c);--red:light-dark(#e4002b,#ff4d63);--bar:light-dark(#8a8a8a,#7c7c7c)}
 *{box-sizing:border-box;min-width:0}
@@ -20,13 +20,19 @@ button.go{background:var(--red);border-color:var(--red);color:light-dark(#fff,#0
 textarea{width:100%;min-height:112px;resize:vertical}audio{width:100%;margin:16px 0}
 .file input{position:absolute;opacity:0;width:1px;height:1px}
 #status{min-height:26px;margin:12px 0 4px}progress{width:100%;height:6px;accent-color:var(--red);display:block}progress[hidden]{display:block;visibility:hidden}
-.out{font-size:20px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:18px;min-height:110px}
+.out{font-size:20px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow-y:auto;background:var(--soft);padding:18px;min-height:110px}
 .out .bad{color:var(--red);text-decoration:underline;text-underline-offset:4px}.out del{color:var(--mute)}
 .nums{display:flex;flex-wrap:wrap;gap:8px 36px;margin:14px 0 24px}.nums b{display:block;font-size:32px;line-height:1.1;letter-spacing:-.02em}.nums span{font-size:14px;color:var(--mute)}
 .bars{margin-top:20px}.b{display:grid;grid-template-columns:minmax(0,190px) 64px minmax(0,1fr) 60px;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:15px}
 .b i{display:block;height:16px;background:var(--bar)}.b.me{font-weight:700}.b.me i,.p i:first-child{background:var(--red)}.b small{font-size:13px;color:var(--mute);font-weight:400}.b b{text-align:right;font-variant-numeric:tabular-nums}
 .p i{height:8px;margin:2px 0}.pair{grid-template-columns:minmax(0,190px) minmax(0,1fr) 110px}
 @media(max-width:600px){.b{grid-template-columns:minmax(0,1fr) auto 56px}.b div{grid-column:1/-1;grid-row:2}.pair{grid-template-columns:minmax(0,1fr) auto}}
+.m{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line);font-weight:600}.m small{display:block;font-size:14px;font-weight:400;color:var(--mute)}.m button{justify-content:center;width:116px}.m .ok{color:var(--ink);font-weight:600}
+.m progress{grid-column:1/-1;margin-top:6px}#models{margin:20px 0 16px}#used{max-width:none;margin:0}
+button,.file{transition:background .15s,color .15s}@media(hover:hover){button:not(:disabled):hover,.file:hover{background:var(--ink);color:var(--bg)}button.go:not(:disabled):hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}}
+button.quiet{border-color:var(--line)}.run{margin-top:4px;align-items:end}.run select{width:100%}.run>div{flex:1 1 150px}.run .go{flex:1 1 130px;justify-content:center}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin-bottom:8px}.head h3{margin:0}[hidden]{display:none!important}progress[hidden]{display:block!important}
+.wait{color:var(--mute)}#key{margin-top:0}
 </style></head><body><main>
 <h1>TinyASR compare</h1>
 <p>Turn speech into text inside this browser, then see how the model measures up. Your audio stays on this device.</p>
@@ -37,7 +43,8 @@ textarea{width:100%;min-height:112px;resize:vertical}audio{width:100%;margin:16p
   <div class="row" id="samples"><button data-s="bn">Bengali sample</button><button data-s="en">English sample</button><button data-s="hi">Hindi sample</button></div>
   <div class="row" style="margin-top:10px"><label class="file"><input type="file" id="file" accept="audio/*,video/*">Choose a file</label><button id="rec">Record</button></div>
   <audio id="player" controls></audio>
-  <div class="row"><div><label for="lang">Language</label><select id="lang"><option value="auto">Detect it</option><option value="bn">Bengali</option><option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option><option value="ur">Urdu</option><option value="ru">Russian</option><option value="uk">Ukrainian</option></select></div>
+  <div class="row run"><div><label for="lang">Language</label><select id="lang"><option value="auto">Detect it</option><option value="bn">Bengali</option><option value="en">English</option><option value="hi">Hindi</option><option value="mr">Marathi</option><option value="ur">Urdu</option><option value="ru">Russian</option><option value="uk">Ukrainian</option></select></div>
+  <div><label for="cmp">Run beside it</label><select id="cmp"><option value="">Nothing</option></select></div>
   <button class="go" id="go" disabled>Transcribe</button></div>
   <div id="status" role="status">Loading the sample</div><progress id="prog" max="1" value="0" hidden></progress>
 </div>
@@ -48,10 +55,16 @@ textarea{width:100%;min-height:112px;resize:vertical}audio{width:100%;margin:16p
 </div>
 
 <div class="two" style="margin-top:24px">
-<div><h3>TinyASR</h3><div class="out" id="mine" dir="auto">Press Transcribe to see the text here.</div><div class="nums" id="mineN"></div></div>
-<div id="otherBox" hidden><h3>The other tool</h3><div class="out" id="theirs" dir="auto"></div><div class="nums" id="theirsN"></div></div>
+<div><div class="head"><h3>TinyASR</h3><button class="quiet" id="sayMine" hidden>Listen</button></div><div class="out" id="mine" dir="auto">Press Transcribe to see the text here.</div><div class="nums" id="mineN"></div></div>
+<div id="wBox" hidden><div class="head"><h3 id="wName"></h3><button class="quiet" id="sayW" hidden>Listen</button></div><div class="out" id="wOut" dir="auto"></div><div class="nums" id="wN"></div><p class="mute" id="loop" hidden>Whisper got stuck repeating itself. OpenAI's own program retries when this happens and this browser version does not, so its score here is worse than it could be.</p></div>
+<div id="otherBox" hidden><div class="head"><h3>The other tool</h3><button class="quiet" id="sayOther" hidden>Listen</button></div><div class="out" id="theirs" dir="auto"></div><div class="nums" id="theirsN"></div></div>
 </div>
 <p class="mute" id="key" hidden>Red words are wrong or extra. Crossed-out words were said but missed. Punctuation and capitals are ignored. A number written as digits instead of words counts as an error.</p>
+
+<section id="device"><h2>Models on this device</h2>
+<p>Download Whisper to run it on the same audio. Remove deletes the files from this browser.</p>
+<div class="two" id="models"><div><h3>TinyASR</h3><div id="mt"></div></div><div><h3>Whisper</h3><div id="mw"></div></div></div>
+<p class="mute" id="used"></p></section>
 
 <section><h2>Every model on one language</h2>
 <p>Errors per 100 words, so shorter is better. These are published results, not measured by this page.</p>
@@ -62,12 +75,12 @@ textarea{width:100%;min-height:112px;resize:vertical}audio{width:100%;margin:16p
 <div class="row"><div><label for="vs">Compare TinyASR with</label><select id="vs"></select></div><div><label for="so">Order</label><select id="so"><option value="win">TinyASR's biggest lead first</option><option value="lose">TinyASR's biggest loss first</option><option value="name">Language name</option></select></div></div>
 <div class="bars" id="pairs"></div></section>
 
-<section><p class="mute">Benchmark figures come from the TinyASR project's own benchmark page, so its makers measured both sides. Languages marked CER count letters instead of words. Bars stop at 100, but errors can go above it when a model adds words. Samples are from Google's FLEURS set (CC BY 4.0). TinyASR is Apache 2.0.</p></section>
+<section><p class="mute">Benchmark figures come from the TinyASR project's own benchmark page, so its makers measured both sides. Languages marked CER count letters instead of words. Bars stop at 100, but errors can go above it when a model adds words. Whisper runs here in a compressed form through Transformers.js, so it can score a little worse than the published figures. Samples are from Google's FLEURS set (CC BY 4.0). TinyASR is Apache 2.0.</p></section>
 </main>
 <script>{
 const $ = id => document.getElementById(id), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s != null) e.textContent = s; return e; };
 const names = { bn: "Bengali", en: "English", hi: "Hindi", mr: "Marathi", ur: "Urdu", ru: "Russian", uk: "Ukrainian" };
-let pcm = null, busy = false, result = "", stats = null, rec = null, B = null, texts = {}, turn = 0, url = "";
+let wres = null, WW = null, wOn = "", job = null, have = {}, pcm = null, busy = false, result = "", stats = null, rec = null, B = null, texts = {}, turn = 0, url = "";
 
 // ---- scoring
 const split = s => s.normalize("NFC").toLowerCase().replace(/[\u200c\u200d'’]/g, "").split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
@@ -99,20 +112,47 @@ function show(box, nums, text, extra) {
   return !!r;
 }
 function render() {
+  hush(); $("sayMine").hidden = !(stats && result); $("sayW").hidden = !(wres?.stats && wres.text); $("sayOther").hidden = !$("other").value.trim();
   const o = $("other").value.trim(); let marked = false;
+  $("mine").classList.remove("wait");
   if (stats) marked = show($("mine"), $("mineN"), result || "No words were recognised.", stats);
-  else { $("mine").textContent = "Press Transcribe to see the text here."; $("mineN").replaceChildren(); }
+  else { $("mine").classList.add("wait"); $("mine").textContent = "Press Transcribe to see the text here."; $("mineN").replaceChildren(); }
+  $("wBox").hidden = !wres; $("loop").hidden = !(wres?.stats && /(.{2,40}?)\1{7,}/su.test(wres.text));
+  if (wres) { $("wName").textContent = wres.name; if (wres.stats) marked = show($("wOut"), $("wN"), wres.text || "No words were recognised.", wres.stats) || marked; else { $("wOut").textContent = wres.text; $("wN").replaceChildren(); } }
   $("otherBox").hidden = !o;
   if (o) marked = show($("theirs"), $("theirsN"), o) || marked;
   $("key").hidden = !marked;
 }
 $("ref").oninput = $("other").oninput = render;
 
+// ---- read aloud, with the voices of the browser or the system
+const T = self.speechSynthesis; let heard = "en", talking = null, agreed = "";
+function hush() { if (talking) { const b = talking; talking = null; T.cancel(); b.textContent = "Listen"; } }
+async function listen(b, text) {
+  if (talking) { const same = talking === b; hush(); if (same) return; }
+  if (!T) return say("This browser cannot read text aloud.");
+  if (!T.getVoices().length) await new Promise(r => { T.addEventListener("voiceschanged", r, { once: true }); setTimeout(r, 1000); });
+  const fit = T.getVoices().filter(v => v.lang.toLowerCase().split(/[-_]/)[0] === heard), v = fit.find(v => v.localService) || fit[0];
+  if (!v) return say(`This device has no ${names[heard]} voice. Add one in the system's speech settings, then reload the page.`);
+  if (!v.localService && agreed !== v.name) { agreed = v.name; return say(`The only ${names[heard]} voice here is online, so the text would be sent to its provider. Press Listen again to allow it.`); }
+  // Short pieces: browsers cut off long ones.
+  const parts = text.match(/[^.?!।\n]+[.?!।]*/g)?.flatMap(p => p.match(/.{1,160}(?=\s|$)|.{1,160}/gsu) || []).filter(p => split(p).length) || [];
+  if (!parts.length) return say("There is nothing to read aloud.");
+  talking = b; b.textContent = "Stop"; say(`Reading aloud with ${v.name}`);
+  const run = parts.map(p => { const u = new SpeechSynthesisUtterance(p); u.voice = v; u.lang = v.lang; return u; });
+  let began = false; run[0].onstart = () => { began = true; };
+  run.at(-1).onend = () => { if (talking === b) { hush(); say(began ? "Done" : "This browser lists voices but cannot play them. Open the page in Chrome or Safari to listen."); } };
+  for (const u of run) { u.onerror = e => { if (talking === b && !/cancel|interrupt/.test(e.error)) { hush(); say("The voice stopped working. Try again."); } }; T.speak(u); }
+}
+$("sayMine").onclick = e => listen(e.target, result);
+$("sayW").onclick = e => listen(e.target, wres.text);
+$("sayOther").onclick = e => { if ($("lang").value !== "auto") heard = $("lang").value; listen(e.target, $("other").value); };
+
 // ---- audio
 const say = (t, p) => { $("status").textContent = t; $("prog").hidden = p == null; if (p != null) $("prog").value = p; };
-const buttons = () => { $("go").disabled = busy || !pcm || !!rec; $("file").disabled = busy || !!rec; $("rec").disabled = busy; for (const b of $("samples").children) b.disabled = busy || !!rec; };
+const buttons = () => { $("go").disabled = busy || !pcm || !!rec; $("file").disabled = busy || !!rec; $("rec").disabled = busy; for (const b of $("samples").children) b.disabled = busy || !!rec; $("cmp").disabled = $("lang").disabled = busy; drawModels(); };
 async function setAudio(load, ref, sample) {
-  const me = ++turn; pcm = null; stats = null; $("ref").value = ref; $("other").value = "";
+  const me = ++turn; pcm = null; stats = wres = null; $("ref").value = ref; $("other").value = "";
   for (const b of $("samples").children) b.setAttribute("aria-pressed", b.dataset.s === sample);
   render(); buttons(); say("Reading the audio");
   try {
@@ -141,19 +181,116 @@ $("rec").onclick = async () => {
   } catch { rec = null; say("The microphone is not available. Allow it in the browser and try again."); buttons(); }
 };
 
+// ---- models kept on this device
+const MODELS = [
+  { id: "bn", name: "TinyASR Bengali", mb: 36, pack: "bn" },
+  { id: "en", name: "TinyASR English, Russian, Ukrainian", mb: 33, pack: "en-ru-uk" },
+  { id: "hi", name: "TinyASR Hindi, Marathi, Urdu", mb: 32, pack: "hi-mr-ur" },
+  { id: "base", name: "Whisper Base", mb: 77, note: "Smallest, weak outside English", repo: "onnx-community/whisper-base", device: "wasm", dtype: "q8" },
+  { id: "small", name: "Whisper Small", mb: 249, note: "Slow: uses the processor only", repo: "onnx-community/whisper-small", device: "wasm", dtype: "q8" },
+  { id: "turbo", name: "Whisper Large v3 Turbo", mb: 564, note: "Most accurate Whisper here, best on a computer", repo: "onnx-community/whisper-large-v3-turbo", device: "webgpu", dtype: "q4f16", gpu: true }];
+const byId = id => MODELS.find(m => m.id === id);
+let gpu = false;
+async function entries(m) {
+  if (!self.caches) return [];
+  const c = await caches.open(m.pack ? "tinyasr-packs" : "transformers-cache");
+  return (await c.keys()).filter(r => m.pack ? r.url.endsWith(`/${m.pack}.tzf.gz`) : r.url.includes(`/${m.repo}/`)).map(r => [c, r]);
+}
+async function check() {
+  for (const m of MODELS) { const n = (await entries(m)).filter(([, r]) => /\.(onnx|tzf\.gz)$/.test(r.url)).length; have[m.id] = n >= (m.pack ? 1 : 2) ? "yes" : n ? "part" : ""; }
+  const old = $("cmp").value, ok = MODELS.filter(m => m.repo && have[m.id] === "yes");
+  $("cmp").replaceChildren(new Option(ok.length ? "Nothing" : "Whisper (download first)", ""), ...ok.map(m => new Option(m.name, m.id)));
+  if (!ok.length) $("cmp").append(new Option("Go to downloads", "get"));
+  if (ok.some(m => m.id === old)) $("cmp").value = old;
+  const e = await navigator.storage?.estimate?.().catch(() => null);
+  $("used").textContent = e ? `This page now uses about ${Math.round(e.usage / 1e6)} MB on this device. Whisper files come from Hugging Face.` : "";
+  drawModels();
+}
+function drawModels() {
+  const rows = MODELS.map(m => {
+    const r = el("div", "m"), n = el("span", "", m.name), b = el("button"), mine = job && job.id === m.id, no = m.gpu && !gpu;
+    if (m.note) n.append(el("small", "", m.note));
+    b.id = "act-" + m.id; b.textContent = mine ? "Cancel" : have[m.id] === "yes" ? "Remove" : have[m.id] ? "Resume" : "Download";
+    b.setAttribute("aria-label", `${b.textContent} ${m.name}`);
+    b.disabled = !mine && (busy || !!rec || (no && !have[m.id]));
+    b.onclick = () => mine ? cancel() : have[m.id] === "yes" ? remove(m) : download(m);
+    const st = el("small"); st.append(m.mb + " MB, ", el("span", have[m.id] === "yes" ? "ok" : "", mine ? `${Math.min(m.mb, Math.round(job.part * m.mb))} MB done` : have[m.id] === "yes" ? "on this device" : no ? "not supported here" : have[m.id] ? "partly downloaded" : "not downloaded"));
+    if (have[m.id] === "yes" && !mine) b.className = "quiet";
+    n.append(st); r.append(n, b);
+    if (mine) { const p = el("progress"); p.max = 1; p.value = job.part; r.append(p); }
+    return r;
+  });
+  const focus = document.activeElement?.id;
+  $("mt").replaceChildren(...rows.filter((_, i) => MODELS[i].pack)); $("mw").replaceChildren(...rows.filter((_, i) => !MODELS[i].pack));
+  if (focus?.startsWith("act-")) $(focus)?.focus();
+}
+const endWhisper = () => { WW?.terminate(); WW = null; wOn = ""; };
+async function remove(m) {
+  busy = true; buttons();
+  try {
+    if (wOn === m.id) endWhisper();
+    let n = 0; for (const [c, r] of await entries(m)) if (await c.delete(r)) n++;
+    if (m.repo && !(await Promise.all(MODELS.filter(o => o.repo).map(entries))).flat().length) { // no Whisper left: its engine goes too
+      endWhisper(); const c = await caches.open("transformers-cache");
+      for (const r of await c.keys()) if (r.url.includes("/onnxruntime-web@")) await c.delete(r);
+    }
+    say(n ? `${m.name} was removed from this device` : `${m.name} was already gone`);
+  } catch { say(`${m.name} could not be removed. Clear this site's data in the browser settings.`); }
+  busy = false; await check(); buttons();
+}
+function cancel() { const j = job; job = null; if (byId(j.id).pack) newTiny(); else endWhisper(); finish("Download cancelled"); }
+async function finish(text) { busy = false; job = null; say(text); await check(); buttons(); }
+async function download(m) {
+  busy = true; job = { id: m.id, part: 0 }; say(`Downloading ${m.name}`); buttons();
+  if (m.pack) return W.postMessage({ pack: m.pack });
+  try { await whisper(m); await finish(`${m.name} is ready. Press Transcribe to compare.`); if (have[m.id] === "yes") $("cmp").value = m.id; }
+  catch (e) { endWhisper(); finish(`${m.name} did not load: ${e.message}`); }
+}
+// Loads a Whisper model, and with audio also runs it.
+function whisper(m, pcm, language) {
+  if (wOn !== m.id) { endWhisper(); WW = new Worker("whisper.js", { type: "module" }); wOn = m.id; }
+  return new Promise((ok, no) => {
+    WW.onerror = e => no(new Error(e.message || "the Whisper engine could not start"));
+    WW.onmessage = ({ data: d }) => {
+      if (d.type === "progress") { const p = Math.min(1, d.bytes / 1e6 / m.mb); if (job) { job.part = p; drawModels(); } else say(`Loading ${m.name}`, p); }
+      else if (d.type === "running") say(`${m.name} is transcribing`);
+      else if (d.type === "error") no(new Error(d.text)); else ok(d);
+    };
+    WW.postMessage({ model: { repo: m.repo, device: m.device, dtype: m.dtype }, pcm, language });
+  });
+}
+
 // ---- engine
-const W = new Worker("worker.js");
-W.onmessage = ({ data: m }) => {
-  if (m.type === "status") return say(m.text, m.part ?? null);
-  busy = false; buttons();
-  if (m.type === "error") return say(m.text);
+const speed = (ms, sec) => [(sec * 1000 / ms).toFixed(sec * 1000 / ms < 10 ? 1 : 0) + "×", "real-time speed"];
+let W;
+function newTiny() {
+  W?.terminate(); W = new Worker("worker.js");
+  W.onerror = () => { finish("The speech engine stopped. Reload the page to try again."); };
+  W.onmessage = ({ data: m }) => {
+    if (m.type === "status") { if (job) { job.part = m.part ?? job.part; return drawModels(); } return say(m.text, m.part ?? null); }
+    if (m.type === "packed") return finish("Language pack downloaded");
+    if (m.type === "error") return finish(m.text);
+    tinyDone(m);
+  };
+}
+async function tinyDone(m) {
+  heard = m.lang;
   result = ""; for (const w of m.words) result += w.text.includes("\n") ? w.text : (result && !result.endsWith("\n") ? " " : "") + w.text;
-  stats = [[(m.ms / 1000).toFixed(2) + " s", `for ${m.sec.toFixed(1)} s of audio`], [Math.round(m.sec * 1000 / m.ms) + "×", "faster than real time"], [names[m.lang], m.p == null ? "language chosen" : `detected, ${Math.round(m.p * 100)}% sure`]];
-  say("Done"); render();
+  stats = [[(m.ms / 1000).toFixed(2) + " s", `for ${m.sec.toFixed(1)} s of audio`], speed(m.ms, m.sec), [names[m.lang], m.p == null ? "language chosen" : `detected, ${Math.round(m.p * 100)}% sure`]];
   if (B) { const i = B.langs.findIndex(l => l.code === m.lang); if (i >= 0) { $("bl").value = i; sets(); } }
-};
-W.onerror = () => { busy = false; buttons(); say("The speech engine stopped. Reload the page to try again."); };
-$("go").onclick = () => { busy = true; buttons(); say("Starting"); W.postMessage({ pcm, lang: $("lang").value }); };
+  const w = byId($("cmp").value);
+  if (!w) { render(); return finish("Done"); }
+  wres = { name: w.name, text: "Working" }; render(); say(`Loading ${w.name}`);
+  try {
+    const r = await whisper(w, pcm, names[m.lang].toLowerCase());
+    wres = { name: w.name, text: r.text, stats: [[(r.ms / 1000).toFixed(2) + " s", `for ${r.sec.toFixed(1)} s of audio`], speed(r.ms, r.sec), [names[m.lang], "same language as TinyASR"]] };
+    render(); finish("Done");
+  } catch (e) { endWhisper(); wres = { name: w.name, text: "Whisper could not finish this audio." }; render(); finish(`${w.name} stopped: ${e.message}`); }
+}
+newTiny();
+$("cmp").onchange = e => { if (e.target.value === "get") { e.target.value = ""; $("device").scrollIntoView(); } };
+$("go").onclick = () => { busy = true; stats = wres = null; render(); buttons(); say("Starting"); W.postMessage({ pcm, lang: $("lang").value }); };
+addEventListener("pagehide", hush);
 
 // ---- published benchmarks
 const nice = m => m === "Telegram (tinyasr)" ? "TinyASR" : m, bar = v => { const i = el("i"); i.style.width = Math.min(100, v) + "%"; return i; };
@@ -175,6 +312,8 @@ function pairs() {
 }
 $("bl").onchange = sets; $("bd").onchange = all; $("vs").onchange = $("so").onchange = pairs;
 (async () => {
+  gpu = !!(await navigator.gpu?.requestAdapter().catch(() => null))?.features.has("shader-f16");
+  await check().catch(drawModels);
   try {
     B = await (await fetch("benchmark.json")).json();
     for (const l of B.langs) { const p = l.name.split(" "); l.code = p.pop(); l.label = p.slice(1).join(" "); }
